@@ -3,50 +3,83 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Nudge</title>
+    <title>Nudge — Setup</title>
     <link rel="stylesheet" href="/style.css" />
   </head>
-  <body>
-    <header class="top">
-      <div>
-        <h1>Nudge</h1>
-        <p class="sub">WeChat remember-intents → calendar · feedback in File Transfer</p>
-      </div>
-      <div class="status-pills" id="status-pills"></div>
+  <body class="surface-setup">
+    <header class="site-header">
+      <a class="brand" href="/setup">Nudge</a>
+      <nav class="nav">
+        <a class="nav-link active" href="/setup">Setup</a>
+        <a class="nav-link" href="/admin">Admin</a>
+      </nav>
     </header>
 
-    <main class="grid">
-      <section class="panel">
-        <h2>WeChat login</h2>
-        <div id="qr-box" class="qr">Waiting for ChatSource…</div>
-        <p id="login-label" class="muted"></p>
-      </section>
+    <main class="setup-shell">
+      <p class="setup-kicker">One-time setup</p>
+      <h1 class="setup-title">Get Nudge watching the right chats</h1>
+      <p class="setup-lead">
+        Connect WeChat, choose chats to watch, then link Google Calendar.
+        Day-to-day feedback stays in File Transfer.
+      </p>
 
-      <section class="panel">
-        <h2>Watched chats</h2>
-        <div id="chats" class="list"></div>
-        <div class="row">
-          <button id="btn-pause" class="btn">Pause agent</button>
-          <button id="btn-refresh" class="btn secondary">Refresh</button>
-        </div>
-      </section>
+      <ol class="setup-steps" id="setup-steps">
+        <li class="step" data-step="1" id="step-wechat">
+          <div class="step-head">
+            <span class="step-num">1</span>
+            <div>
+              <h2>Connect WeChat</h2>
+              <p class="step-desc">Scan the QR code with the official WeChat app.</p>
+            </div>
+            <span class="step-badge" id="wechat-badge">Waiting</span>
+          </div>
+          <div class="step-body">
+            <div id="qr-box" class="qr-panel" aria-live="polite">Loading…</div>
+            <p id="login-label" class="step-note"></p>
+          </div>
+        </li>
 
-      <section class="panel">
-        <h2>Models & calendars</h2>
-        <pre id="providers" class="code"></pre>
-        <pre id="sinks" class="code"></pre>
-        <a class="btn" href="/api/google/connect">Connect Google Calendar</a>
-      </section>
+        <li class="step locked" data-step="2" id="step-chats">
+          <div class="step-head">
+            <span class="step-num">2</span>
+            <div>
+              <h2>Select chats</h2>
+              <p class="step-desc">Toggle which groups and DMs Nudge should watch.</p>
+            </div>
+            <span class="step-badge" id="chats-badge">Locked</span>
+          </div>
+          <div class="step-body">
+            <div id="chats" class="chat-list"></div>
+            <p id="chats-hint" class="step-note"></p>
+          </div>
+        </li>
 
-      <section class="panel wide">
-        <h2>Activity</h2>
-        <div id="activity" class="list"></div>
-      </section>
+        <li class="step" data-step="3" id="step-google">
+          <div class="step-head">
+            <span class="step-num">3</span>
+            <div>
+              <h2>Connect Google</h2>
+              <p class="step-desc">Optional but recommended for calendar writes.</p>
+            </div>
+            <span class="step-badge" id="google-badge">Checking…</span>
+          </div>
+          <div class="step-body">
+            <div class="google-row">
+              <p id="google-label" class="step-note">Checking Google status…</p>
+              <a class="btn" id="btn-google" href="/api/google/connect">Connect Google Calendar</a>
+            </div>
+          </div>
+        </li>
+      </ol>
+
+      <p class="setup-foot">
+        Done with setup?
+        <a href="/admin">Open Admin dashboard</a>
+        · Feedback lives in 文件传输助手 (File Transfer)
+      </p>
     </main>
 
-    <footer class="foot">
-      Primary UX is 文件传输助手 (File Transfer). This page is setup & ops only.
-    </footer>
-    <script src="/app.js"></script>
+    <script src="/common.js"></script>
+    <script src="/setup.js"></script>
   </body>
 </html>

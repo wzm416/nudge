@@ -152,14 +152,53 @@ impl Db {
 
     pub fn list_chats(&self) -> Result<Vec<ChatInfo>> {
         let conn = self.conn.lock().unwrap();
-        let mut stmt =
-            conn.prepare("SELECT id, name, is_group, watched FROM chats ORDER BY name")?;
+        let mut stmt = conn.prepare(
+            "SELECT c.id, c.name, c.is_group, c.watched,
+                    (SELECT MAX(m.timestamp) FROM messages m WHERE m.chat_id = c.id) AS last_activity
+             FROM chats c
+             ORDER BY c.name",
+        )?;
         let rows = stmt.query_map([], |r| {
+            let last_raw: Option<String> = r.get(4)?;
+            let last_activity = last_raw.and_then(|s| {
+                DateTime::parse_from_rfc3339(&s)
+                    .ok()
+                    .map(|d| d.with_timezone(&Utc))
+            });
             Ok(ChatInfo {
                 id: r.get(0)?,
                 name: r.get(1)?,
                 is_group: r.get::<_, i64>(2)? != 0,
                 watched: r.get::<_, i64>(3)? != 0,
+                last_activity,
+            })
+        })?;
+        Ok(rows.filter_map(|r| r.ok()).collect())
+    }
+
+    pub fn list_recent_proposals(&self, limit: usize) -> Result<Vec<ProposalRecord>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT id, message_id, chat_id, title, datetime_iso, confidence, status, rationale, created_at
+             FROM proposals
+             ORDER BY created_at DESC LIMIT ?1",
+        )?;
+        let rows = stmt.query_map(params![limit as i64], |r| {
+            let status_s: String = r.get(6)?;
+            let status = serde_json::from_value(serde_json::Value::String(status_s))
+                .unwrap_or(ProposalStatus::Proposed);
+            Ok(ProposalRecord {
+                id: Uuid::parse_str(&r.get::<_, String>(0)?).unwrap_or_else(|_| Uuid::nil()),
+                message_id: r.get(1)?,
+                chat_id: r.get(2)?,
+                title: r.get(3)?,
+                datetime_iso: r.get(4)?,
+                confidence: r.get(5)?,
+                status,
+                rationale: r.get(7)?,
+                created_at: DateTime::parse_from_rfc3339(&r.get::<_, String>(8)?)
+                    .map(|d| d.with_timezone(&Utc))
+                    .unwrap_or_else(|_| Utc::now()),
             })
         })?;
         Ok(rows.filter_map(|r| r.ok()).collect())

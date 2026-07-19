@@ -65,6 +65,7 @@ impl AgentLoop {
             name: msg.chat_name.clone(),
             is_group: msg.is_group,
             watched,
+            last_activity: None,
         });
         if !watched {
             return Ok(());

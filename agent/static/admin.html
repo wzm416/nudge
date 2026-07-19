@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nudge — Admin</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body class="surface-admin">
+    <header class="site-header dense">
+      <a class="brand" href="/setup">Nudge</a>
+      <nav class="nav">
+        <a class="nav-link" href="/setup">Setup</a>
+        <a class="nav-link active" href="/admin">Admin</a>
+      </nav>
+      <div class="header-actions">
+        <button type="button" class="btn secondary sm" id="btn-refresh">Refresh</button>
+        <button type="button" class="btn sm" id="btn-pause">Pause agent</button>
+      </div>
+    </header>
+
+    <main class="admin-shell">
+      <div class="admin-intro">
+        <h1>Admin</h1>
+        <p>Ops view for agent health, sinks, providers, and recent activity.</p>
+      </div>
+
+      <section class="admin-strip" id="status-strip" aria-live="polite"></section>
+
+      <div class="admin-grid">
+        <section class="panel">
+          <h2>Agent</h2>
+          <dl class="kv" id="agent-kv"></dl>
+        </section>
+
+        <section class="panel">
+          <h2>ChatSource</h2>
+          <dl class="kv" id="chatsource-kv"></dl>
+        </section>
+
+        <section class="panel">
+          <h2>LLM providers</h2>
+          <div id="providers" class="provider-list"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Sinks</h2>
+          <dl class="kv" id="sinks-kv"></dl>
+          <div class="row">
+            <a class="btn secondary sm" href="/api/google/connect">Connect Google</a>
+            <a class="btn secondary sm" href="/setup">Back to Setup</a>
+          </div>
+        </section>
+
+        <section class="panel wide">
+          <h2>Watched chats</h2>
+          <div id="watched-chats" class="table-list"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Recent proposals</h2>
+          <div id="proposals" class="table-list"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Activity audit</h2>
+          <div id="activity" class="table-list"></div>
+        </section>
+      </div>
+    </main>
+
+    <script src="/common.js"></script>
+    <script src="/admin.js"></script>
+  </body>
+</html>

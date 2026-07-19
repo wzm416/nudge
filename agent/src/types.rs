@@ -53,6 +53,9 @@ pub struct ChatInfo {
     pub name: String,
     pub is_group: bool,
     pub watched: bool,
+    /// Latest ingested message timestamp for this chat, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_activity: Option<DateTime<Utc>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
