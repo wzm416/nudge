@@ -1,4 +1,4 @@
-# Nudge ‚Äî Design Spec (v1)
+# Nudge ù Design Spec (v1)
 
 **Date:** 2026-07-18  
 **Status:** Approved for implementation  
@@ -7,17 +7,17 @@
 
 ## 1. Problem
 
-People make commitments and ÔøΩremember toÔøΩÔøΩ requests inside WeChat groups and DMs. Those asks are easy to miss. Nudge watches selected chats, uses an LLM to detect remember-intents, and creates calendar/reminder itemsÔøΩwith a feedback loop so the agent improves for that user.
+People make commitments and ùremember toùù requests inside WeChat groups and DMs. Those asks are easy to miss. Nudge watches selected chats, uses an LLM to detect remember-intents, and creates calendar/reminder itemsùwith a feedback loop so the agent improves for that user.
 
 ## 2. Goals (v1)
 
 - One-time WeChat sign-in; daily chat stays in the **official WeChat app**.
 - Listen to **user-selected** groups and DMs only.
-- **Single skill:** remember / remind / don't-forget ‚Üí reminder or calendar event.
+- **Single skill:** remember / remind / don't-forget ? reminder or calendar event.
 - **Smart mode:** auto-create when high confidence; ask when ambiguous; skip when low.
-- **In-WeChat feedback** via **Êñá‰ª∂‰º†ËæìÂä©Êâã (File Transfer)**.
-- **Local memory** on the host so useful/not-useful and ÔøΩwhy missÔøΩ shape future behavior.
-- **Docker-first** agent for easy migration (Mac ‚Üí NAS/VPS).
+- **In-WeChat feedback** via **?????? (File Transfer)**.
+- **Local memory** on the host so useful/not-useful and ùwhy missù shape future behavior.
+- **Docker-first** agent for easy migration (Mac ? NAS/VPS).
 - **Pluggable LLM providers** (OpenAI default, OpenAI-compatible OSS hosts, Anthropic, Ollama).
 - Calendars: **Google** always (when connected); **Apple Reminders/Calendar** when optional EventKit helper is running.
 
@@ -28,14 +28,14 @@ People make commitments and ÔøΩremember toÔøΩÔøΩ requests inside WeChat groups a
 - Official WeChat ???? bot (deferred; File Transfer first).
 - Sign in with Apple as a reminder transport (not possible for iCloud Reminders).
 - iCloud CalDAV.
-- Extra skills beyond remember‚Üíreminder (extensible later).
+- Extra skills beyond remember?reminder (extensible later).
 - Running Apple Intelligence inside Linux Docker.
 
 ## 4. Constraints & risks
 
 - Personal WeChat has **no official listen API**. v1 uses an **unofficial ChatSource** bridge (ToS / ban / breakage risk). Isolate behind a `ChatSource` interface.
-- Unofficial bridges are typically **Python/Node**, not Rust ‚Üí Python sidecar.
-- Apple EventKit cannot run in Linux Docker ‚Üí optional **host-side** helper only.
+- Unofficial bridges are typically **Python/Node**, not Rust ? Python sidecar.
+- Apple EventKit cannot run in Linux Docker ? optional **host-side** helper only.
 - Chat content is sent to the configured cloud LLM unless using Ollama/local.
 
 ## 5. Architecture
@@ -44,14 +44,14 @@ People make commitments and ÔøΩremember toÔøΩÔøΩ requests inside WeChat groups a
 Official WeChat (phone/desktop)
         ?
         ?
-Python ChatSource sidecar (Docker) ÔøΩ QR login, watch filter, send to File Transfer
+Python ChatSource sidecar (Docker) ù QR login, watch filter, send to File Transfer
         ? messages / send API
         ?
-Rust agent server (Docker) ÔøΩ policy, ModelProvider, SQLite memory, sinks, web UI
+Rust agent server (Docker) ù policy, ModelProvider, SQLite memory, sinks, web UI
         ?
         ??? Google Calendar API
         ??? optional Mac EventKit helper (host, not Docker)
-        ??? Web UI (setup: QR, watched chats, providers, Google OAuth, pause)
+        ??? Web UI (Setup onboarding + Admin ops dashboard)
 ```
 
 ### 5.1 Components
@@ -64,7 +64,7 @@ Rust agent server (Docker) ÔøΩ policy, ModelProvider, SQLite memory, sinks, web 
 | Local memory | SQLite volume | Preferences, examples, event audit |
 | ReminderSink | Rust | Google Calendar; Apple via helper RPC when present |
 | EventKit helper | Swift/CLI on Mac host | Optional Apple Reminders/Calendar writes |
-| Web UI | Served by Rust | Setup & ops; Activity as backup mirror |
+| Web UI | Served by Rust | Setup (`/`, `/setup`) + Admin (`/admin`); Activity as ops mirror |
 
 ### 5.2 Deployment
 
@@ -76,12 +76,12 @@ Rust agent server (Docker) ÔøΩ policy, ModelProvider, SQLite memory, sinks, web 
 
 ### 6.1 Setup (once)
 
-1. Start compose; open web UI.
+1. Start compose; open **Setup** at `/` or `/setup`.
 2. Scan WeChat QR (ChatSource); session persisted on volume.
 3. Select watched chats.
-4. Configure ModelProvider (keys / base URLs / fallback order).
-5. Connect Google Calendar (optional but recommended).
-6. Optionally start EventKit helper on Mac.
+4. Connect Google Calendar (optional but recommended; OAuth via env).
+5. Configure ModelProvider via env (keys / base URLs / fallback order); inspect on **Admin** `/admin`.
+6. Optionally start EventKit helper on Mac; monitor sinks on Admin.
 
 ### 6.2 Listen ? decide ? act
 
@@ -89,8 +89,8 @@ Rust agent server (Docker) ÔøΩ policy, ModelProvider, SQLite memory, sinks, web 
 2. Agent loads memory (prefer/suppress/must-catch) + recent context.
 3. ModelProvider returns structured proposal: intent, title, datetime?, sink choice, confidence, rationale, source ids.
 4. Route:
-   - **High + not suppressed** ? write sinks ? File Transfer ÔøΩcreatedÔøΩ prompt.
-   - **Medium / ambiguous** ? File Transfer ÔøΩcreate?ÔøΩ prompt; wait for reply.
+   - **High + not suppressed** ? write sinks ? File Transfer ùcreatedù prompt.
+   - **Medium / ambiguous** ? File Transfer ùcreate?ù prompt; wait for reply.
    - **Low / suppressed** ? skip; log miss candidate (no spam unless user asks).
 
 ### 6.3 Feedback via File Transfer (primary UX)
@@ -99,10 +99,10 @@ Agent **sends** to ??????; user **replies** in that chat.
 
 | Situation | Outbound prompt | User reply |
 |---|---|---|
-| Auto-created | Created reminder summary + source snippet | `1` useful ÔøΩ `2` not useful ÔøΩ `3` edit |
-| Needs approval | Proposed reminder + suggested time | `1` confirm ÔøΩ `2` change time ÔøΩ `3` skip |
+| Auto-created | Created reminder summary + source snippet | `1` useful ù `2` not useful ù `3` edit |
+| Needs approval | Proposed reminder + suggested time | `1` confirm ù `2` change time ù `3` skip |
 | After `2` (edit) | Ask for new time/title | Natural language time/title |
-| Miss recovery | (user-initiated) | `why miss: <paste or describe>` or `?????ÔøΩ` |
+| Miss recovery | (user-initiated) | `why miss: <paste or describe>` or `?????ù` |
 
 Effects on memory:
 
@@ -128,30 +128,44 @@ Config-driven primary + fallback list:
 2. OpenAI-compatible (DeepSeek, Groq, Together, vLLM, etc. via base URL + key + model)
 3. Anthropic (optional)
 4. Ollama (local/OSS; compose service or host.docker.internal)
-5. Apple Intelligence ÔøΩ **stub only** in v1 (future Apple-side helper; not in Linux Docker)
+5. Apple Intelligence ù **stub only** in v1 (future Apple-side helper; not in Linux Docker)
 
 All providers must return the same structured JSON schema for remember-intent proposals.
 
 ## 8. Data (SQLite)
 
-- `chats` ÔøΩ watched flags, display names
-- `messages` ÔøΩ ingested ids (dedupe), minimal metadata; retention policy TBD (default: keep enough for audit/context window)
-- `proposals` ÔøΩ status: proposed | created | skipped | dismissed
-- `feedback` ÔøΩ useful / not_useful / confirm / edit / why_miss
-- `examples` ÔøΩ few-shot memory rows derived from feedback
-- `preferences` ÔøΩ global + per-chat rules
-- `sink_accounts` ÔøΩ Google tokens; Apple helper presence
-- `provider_config` ÔøΩ encrypted-at-rest secrets via env/volume in v1
+- `chats` ù watched flags, display names
+- `messages` ù ingested ids (dedupe), minimal metadata; retention policy TBD (default: keep enough for audit/context window)
+- `proposals` ù status: proposed | created | skipped | dismissed
+- `feedback` ù useful / not_useful / confirm / edit / why_miss
+- `examples` ù few-shot memory rows derived from feedback
+- `preferences` ù global + per-chat rules
+- `sink_accounts` ù Google tokens; Apple helper presence
+- `provider_config` ù encrypted-at-rest secrets via env/volume in v1
 
-## 9. Web UI (setup/ops only)
+## 9. Web UI ù Setup vs Admin
 
-- WeChat login status + QR
-- Watched chat toggles
-- Pause agent
-- Provider config + fallback order
-- Google connect
-- Apple helper status
-- Activity mirror (optional)
+Two surfaces (served by the Rust agent). File Transfer remains the primary daily UX.
+
+### 9.1 Setup (`/` or `/setup`) ù primary user flow
+
+Calm, linear onboarding. Keep day-to-day feedback out of this UI.
+
+1. **Connect WeChat** ù QR + status (waiting / connected / expired / error); proxies ChatSource login APIs.
+2. **Select chats** ù After connected, list chats and toggle watch; persist via watch APIs.
+3. **Connect Google** ù Button + connected/disconnected; stubs gracefully when OAuth env is unset.
+
+### 9.2 Admin (`/admin`) ù monitoring / ops
+
+Denser ops dashboard:
+
+- Watched chats + last activity (when available)
+- Agent running/paused + pause/resume
+- ChatSource mode/health (mock vs real) + session status
+- LLM provider inventory (primary + fallbacks; read-only from config/status)
+- Sink status: Google linked, EventKit helper up/down
+- Recent proposals + activity audit
+- Link back to Setup
 
 ## 10. Extensibility
 

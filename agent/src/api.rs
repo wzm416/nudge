@@ -36,10 +36,12 @@ pub fn router(state: AppState) -> Router {
         .route("/api/chats/:id/watch", post(set_watch))
         .route("/api/ingest", post(ingest))
         .route("/api/activity", get(activity))
+        .route("/api/proposals", get(proposals))
         .route("/api/providers", get(providers))
         .route("/api/sinks", get(sinks_status))
         .route("/api/google/connect", get(google_connect))
         .route("/api/google/callback", get(google_callback))
+        .route("/api/google/status", get(google_status))
         .with_state(state)
 }
 
@@ -47,16 +49,89 @@ async fn health() -> Json<Value> {
     Json(json!({ "ok": true, "service": "nudge-agent" }))
 }
 
+fn provider_inventory(cfg: &Config, active: &[String]) -> Value {
+    let configured = [
+        json!({
+            "name": "openai",
+            "configured": cfg.openai_api_key.is_some(),
+            "model": cfg.openai_model,
+            "active": active.iter().any(|n| n == "openai"),
+        }),
+        json!({
+            "name": "openai_compat",
+            "configured": cfg.openai_compat_base_url.is_some()
+                && cfg.openai_compat_model.is_some(),
+            "base_url": cfg.openai_compat_base_url,
+            "model": cfg.openai_compat_model,
+            "active": active.iter().any(|n| n.starts_with("openai_compat") || n.contains("compat")),
+        }),
+        json!({
+            "name": "anthropic",
+            "configured": cfg.anthropic_api_key.is_some(),
+            "model": cfg.anthropic_model,
+            "active": active.iter().any(|n| n == "anthropic"),
+        }),
+        json!({
+            "name": "ollama",
+            "configured": true,
+            "base_url": cfg.ollama_base_url,
+            "model": cfg.ollama_model,
+            "active": active.iter().any(|n| n == "ollama"),
+        }),
+        json!({
+            "name": "apple_intelligence",
+            "configured": false,
+            "note": "stub_only",
+            "active": false,
+        }),
+    ];
+    json!({
+        "order": cfg.provider_order,
+        "active": active,
+        "configured": configured,
+        "fallbacks": active.get(1..).unwrap_or(&[]),
+        "primary": active.first(),
+        "apple_intelligence": "stub_only",
+    })
+}
+
 async fn status(State(st): State<AppState>) -> Json<Value> {
     let paused = st.db.is_paused().unwrap_or(false);
     let cs = st.chatsource.health().await.unwrap_or(json!({ "ok": false }));
+    let wechat = match st.chatsource.login_status().await {
+        Ok(s) => json!({
+            "status": s.status,
+            "user_name": s.user_name,
+            "mode": s.mode,
+            "bridge": s.bridge,
+            "error": s.error,
+            "has_qr": s.qr_data_url.is_some(),
+        }),
+        Err(e) => json!({
+            "status": "unreachable",
+            "error": e.to_string(),
+        }),
+    };
     let sinks = st.sinks.status().await;
+    let chats = st.db.list_chats().unwrap_or_default();
+    let watched_count = chats.iter().filter(|c| c.watched).count();
+    let google_oauth_configured =
+        st.cfg.google_client_id.is_some() && st.cfg.google_client_secret.is_some();
+
     Json(json!({
         "ok": true,
         "paused": paused,
-        "providers": st.provider_names,
+        "agent": {
+            "running": !paused,
+            "paused": paused,
+        },
+        "wechat": wechat,
         "chatsource": cs,
+        "providers": provider_inventory(&st.cfg, &st.provider_names),
         "sinks": sinks,
+        "google_oauth_configured": google_oauth_configured,
+        "chat_count": chats.len(),
+        "watched_count": watched_count,
     }))
 }
 
@@ -88,7 +163,12 @@ async fn wechat_status(State(st): State<AppState>) -> Response {
         Ok(s) => Json(s).into_response(),
         Err(e) => (
             StatusCode::BAD_GATEWAY,
-            Json(json!({ "status": "unreachable", "error": e.to_string() })),
+            Json(json!({
+                "status": "unreachable",
+                "error": e.to_string(),
+                "qr_data_url": null,
+                "user_name": null,
+            })),
         )
             .into_response(),
     }
@@ -105,6 +185,7 @@ async fn list_chats(State(st): State<AppState>) -> Response {
             name: c.name.clone(),
             is_group: c.is_group,
             watched,
+            last_activity: None,
         });
         if watched != c.watched {
             let _ = st.chatsource.set_watched(&c.id, watched).await;
@@ -169,16 +250,34 @@ async fn activity(State(st): State<AppState>) -> Response {
     }
 }
 
+async fn proposals(State(st): State<AppState>) -> Response {
+    match st.db.list_recent_proposals(50) {
+        Ok(items) => Json(items).into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": e.to_string() })),
+        )
+            .into_response(),
+    }
+}
+
 async fn providers(State(st): State<AppState>) -> Json<Value> {
-    Json(json!({
-        "order": st.cfg.provider_order,
-        "active": st.provider_names,
-        "apple_intelligence": "stub_only",
-    }))
+    Json(provider_inventory(&st.cfg, &st.provider_names))
 }
 
 async fn sinks_status(State(st): State<AppState>) -> Json<Value> {
     Json(st.sinks.status().await)
+}
+
+async fn google_status(State(st): State<AppState>) -> Json<Value> {
+    let sinks = st.sinks.status().await;
+    let configured =
+        st.cfg.google_client_id.is_some() && st.cfg.google_client_secret.is_some();
+    Json(json!({
+        "configured": configured,
+        "connected": sinks.get("google_connected").and_then(|v| v.as_bool()).unwrap_or(false),
+        "redirect_uri": st.cfg.google_redirect_uri,
+    }))
 }
 
 async fn google_connect(State(st): State<AppState>) -> Response {
@@ -187,7 +286,10 @@ async fn google_connect(State(st): State<AppState>) -> Response {
         Some(url) => Redirect::temporary(&url).into_response(),
         None => (
             StatusCode::BAD_REQUEST,
-            Json(json!({ "error": "GOOGLE_CLIENT_ID/SECRET not configured" })),
+            Json(json!({
+                "error": "GOOGLE_CLIENT_ID/SECRET not configured",
+                "configured": false,
+            })),
         )
             .into_response(),
     }
@@ -201,30 +303,26 @@ struct OAuthQuery {
 
 async fn google_callback(State(st): State<AppState>, Query(q): Query<OAuthQuery>) -> Response {
     if let Some(err) = q.error {
-        return (
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": err })),
-        )
-            .into_response();
+        return Redirect::temporary(&format!(
+            "/setup?google=error&message={}",
+            urlencoding::encode(&err)
+        ))
+        .into_response();
     }
     let Some(code) = q.code else {
-        return (
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": "missing code" })),
-        )
-            .into_response();
+        return Redirect::temporary("/setup?google=error&message=missing%20code").into_response();
     };
     let google = crate::sinks::GoogleCalendarSink::new(&st.cfg, st.db.clone());
     match google.exchange_code(&code).await {
         Ok(()) => {
             let _ = st.db.audit("google_oauth", "connected", None);
-            Redirect::temporary("/").into_response()
+            Redirect::temporary("/setup?google=connected").into_response()
         }
-        Err(e) => (
-            StatusCode::BAD_GATEWAY,
-            Json(json!({ "error": e.to_string() })),
-        )
-            .into_response(),
+        Err(e) => Redirect::temporary(&format!(
+            "/setup?google=error&message={}",
+            urlencoding::encode(&e.to_string())
+        ))
+        .into_response(),
     }
 }
 

@@ -39,9 +39,13 @@ async fn main() -> anyhow::Result<()> {
     let state = build_state(cfg.clone(), db);
     let static_dir = cfg.static_dir.clone();
     let index = static_dir.join("index.html");
+    let admin = static_dir.join("admin.html");
 
     let app = Router::new()
         .merge(api::router(state))
+        .route_service("/", ServeFile::new(index.clone()))
+        .route_service("/setup", ServeFile::new(index.clone()))
+        .route_service("/admin", ServeFile::new(admin))
         .fallback_service(
             ServeDir::new(&static_dir).not_found_service(ServeFile::new(index)),
         )

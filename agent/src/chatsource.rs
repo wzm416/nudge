@@ -17,6 +17,12 @@ pub struct LoginStatus {
     pub status: String,
     pub qr_data_url: Option<String>,
     pub user_name: Option<String>,
+    #[serde(default)]
+    pub mode: Option<String>,
+    #[serde(default)]
+    pub bridge: Option<String>,
+    #[serde(default)]
+    pub error: Option<String>,
 }
 
 #[derive(Debug, Serialize)]

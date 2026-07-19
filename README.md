@@ -10,14 +10,21 @@ Stack: **Rust agent** + **Python ChatSource** sidecar + SQLite memory.
 cp .env.example .env
 # optional: set OPENAI_API_KEY or other providers
 
-docker compose up --build
+docker compose up --build -d
 ```
 
 Requires Docker Desktop / Docker Engine. If Docker is not installed, use the local-dev section below.
 
-Open http://localhost:8080
+### Web UI
 
-- Default ChatSource mode is **`mock`** (no real WeChat). Sample chats appear after a few seconds.
+| Surface | URL | Purpose |
+|---|---|---|
+| **Setup** | http://localhost:8080/ or `/setup` | Linear onboarding: WeChat QR → select chats → Google |
+| **Admin** | http://localhost:8080/admin | Ops: agent pause, ChatSource health, providers, sinks, activity |
+
+Day-to-day feedback stays in **文件传输助手 (File Transfer)** — not the web UI.
+
+- Default ChatSource mode is **`mock`** (no real WeChat). After ChatSource starts, mock “login” completes in a few seconds and sample chats appear.
 - Inject a demo message:
 
 ```bash
