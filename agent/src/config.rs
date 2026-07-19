@@ -14,6 +14,9 @@ pub struct Config {
     pub openai_compat_base_url: Option<String>,
     pub openai_compat_api_key: Option<String>,
     pub openai_compat_model: Option<String>,
+    pub fireworks_api_key: Option<String>,
+    pub fireworks_model: String,
+    pub fireworks_base_url: String,
     pub anthropic_api_key: Option<String>,
     pub anthropic_model: String,
     pub ollama_base_url: String,
@@ -27,7 +30,9 @@ pub struct Config {
 impl Config {
     pub fn from_env() -> Self {
         let provider_order = env::var("NUDGE_PROVIDER_ORDER")
-            .unwrap_or_else(|_| "openai,openai_compat,anthropic,ollama".into())
+            .unwrap_or_else(|_| {
+                "openai,fireworks,openai_compat,anthropic,ollama".into()
+            })
             .split(',')
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty())
@@ -56,6 +61,13 @@ impl Config {
             openai_compat_model: env::var("OPENAI_COMPAT_MODEL")
                 .ok()
                 .filter(|s| !s.is_empty()),
+            fireworks_api_key: env::var("FIREWORKS_API_KEY").ok().filter(|s| !s.is_empty()),
+            fireworks_model: env::var("FIREWORKS_MODEL").unwrap_or_else(|_| {
+                "accounts/fireworks/models/llama-v3p3-70b-instruct".into()
+            }),
+            fireworks_base_url: env::var("FIREWORKS_BASE_URL").unwrap_or_else(|_| {
+                "https://api.fireworks.ai/inference/v1".into()
+            }),
             anthropic_api_key: env::var("ANTHROPIC_API_KEY").ok().filter(|s| !s.is_empty()),
             anthropic_model: env::var("ANTHROPIC_MODEL")
                 .unwrap_or_else(|_| "claude-3-5-haiku-latest".into()),

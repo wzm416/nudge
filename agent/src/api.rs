@@ -65,7 +65,14 @@ fn provider_inventory(cfg: &Config, active: &[String]) -> Value {
                 && cfg.openai_compat_model.is_some(),
             "base_url": cfg.openai_compat_base_url,
             "model": cfg.openai_compat_model,
-            "active": active.iter().any(|n| n.starts_with("openai_compat") || n.contains("compat")),
+            "active": active.iter().any(|n| n == "openai_compat"),
+        }),
+        json!({
+            "name": "fireworks",
+            "configured": cfg.fireworks_api_key.is_some(),
+            "base_url": cfg.fireworks_base_url,
+            "model": cfg.fireworks_model,
+            "active": active.iter().any(|n| n == "fireworks"),
         }),
         json!({
             "name": "anthropic",
