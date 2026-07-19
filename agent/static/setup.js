@@ -34,6 +34,11 @@ async function refreshWechat() {
       setBadge(badge, "Connected", "ok");
       stepChats.classList.remove("locked");
       setBadge(document.getElementById("chats-badge"), "Ready", "ok");
+      try {
+        await j("/api/chats/sync-watched", { method: "POST", body: "{}" });
+      } catch (_) {
+        /* best-effort rehydrate */
+      }
       await refreshChats();
       return true;
     }
@@ -48,7 +53,7 @@ async function refreshWechat() {
     }
 
     if (state === "expired") {
-      box.innerHTML = `<div class="qr-connected"><strong>QR expired</strong><span>Refresh the page or restart ChatSource to get a new code.</span></div>`;
+      box.innerHTML = `<div class="qr-connected"><strong>QR expired</strong><span>Tap Refresh QR for a new code.</span></div>`;
       label.textContent = w.error || "QR code expired";
       setBadge(badge, "Expired", "warn");
       return false;
@@ -191,6 +196,21 @@ async function refreshGoogle() {
   }
 }
 
+async function refreshQr() {
+  const label = document.getElementById("login-label");
+  const btn = document.getElementById("btn-qr-refresh");
+  btn.disabled = true;
+  try {
+    await j("/api/wechat/refresh", { method: "POST", body: "{}" });
+    label.textContent = "Requested a new QR…";
+    await refreshWechat();
+  } catch (e) {
+    label.textContent = `Refresh failed: ${e.message || e}`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 async function tickWechat() {
   await refreshWechat();
 }
@@ -200,6 +220,8 @@ async function tickAll() {
   if (connected) await refreshChats();
   await refreshGoogle();
 }
+
+document.getElementById("btn-qr-refresh").addEventListener("click", () => refreshQr());
 
 tickAll();
 setInterval(tickWechat, WECHAT_POLL_MS);

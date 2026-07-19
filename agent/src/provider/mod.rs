@@ -57,6 +57,15 @@ impl FallbackChain {
                         )));
                     }
                 }
+                "fireworks" => {
+                    if let Some(key) = &cfg.fireworks_api_key {
+                        providers.push(Box::new(OpenAiCompatibleProvider::fireworks(
+                            key.clone(),
+                            cfg.fireworks_model.clone(),
+                            Some(cfg.fireworks_base_url.clone()),
+                        )));
+                    }
+                }
                 "anthropic" => {
                     if let Some(key) = &cfg.anthropic_api_key {
                         providers.push(Box::new(AnthropicProvider::new(

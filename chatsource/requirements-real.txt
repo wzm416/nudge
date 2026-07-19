@@ -1,0 +1,4 @@
+# Extra deps for CHATSOURCE_MODE=real (web WeChat bridge).
+# Installed when building with --build-arg INSTALL_REAL=1 or compose profile `real`.
+-r requirements.txt
+itchat-uos==1.4.1

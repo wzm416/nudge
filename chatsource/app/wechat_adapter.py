@@ -37,6 +37,8 @@ class WeChatBridgeAdapter(ChatSourceAdapter):
         self._chats: dict[str, Chat] = {}
         self._error: Optional[str] = None
         self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._generation = 0
 
     def start(self) -> None:
         try:
@@ -44,22 +46,57 @@ class WeChatBridgeAdapter(ChatSourceAdapter):
         except ImportError:
             self._status = "bridge_unavailable"
             self._error = (
-                "itchat-uos not installed. pip install itchat-uos "
-                "or set CHATSOURCE_MODE=mock"
+                "itchat-uos not installed. Rebuild with compose profile `real` "
+                "(INSTALL_REAL=1) or: pip install -r requirements-real.txt"
             )
             logger.warning(self._error)
             return
 
         self._itchat = itchat
-        self._thread = threading.Thread(target=self._run_itchat, daemon=True)
-        self._thread.start()
+        self._start_login_thread()
 
     def stop(self) -> None:
+        self._stop.set()
         if self._itchat is not None:
             try:
                 self._itchat.logout()
             except Exception:  # noqa: BLE001
                 pass
+
+    def restart_login(self) -> dict:
+        """Force a new QR / login attempt (also used when QR expires)."""
+        if self._itchat is None:
+            try:
+                import itchat  # type: ignore
+
+                self._itchat = itchat
+            except ImportError:
+                self._status = "bridge_unavailable"
+                self._error = (
+                    "itchat-uos not installed. Rebuild with compose profile `real`."
+                )
+                return self.login_status()
+
+        try:
+            self._itchat.logout()
+        except Exception:  # noqa: BLE001
+            pass
+
+        with self._lock:
+            self._status = "starting"
+            self._qr_data_url = None
+            self._error = None
+            self._user_name = None
+
+        self._start_login_thread()
+        return self.login_status()
+
+    def seed_watched(self, chat_ids: list[str]) -> None:
+        with self._lock:
+            self._watched = {c for c in chat_ids if c}
+            self._watched.add("filehelper")
+            for cid, chat in self._chats.items():
+                chat.watched = cid in self._watched
 
     def login_status(self) -> dict:
         with self._lock:
@@ -88,24 +125,49 @@ class WeChatBridgeAdapter(ChatSourceAdapter):
     def send(self, chat_id: str, text: str) -> None:
         if self._itchat is None or self._status != "logged_in":
             raise RuntimeError("WeChat bridge not logged in")
-        to = "filehelper" if chat_id in FILEHELPER_IDS or chat_id == "filehelper" else chat_id
+        to = (
+            "filehelper"
+            if chat_id in FILEHELPER_IDS or chat_id == "filehelper"
+            else chat_id
+        )
         self._itchat.send(text, toUserName=to)
 
-    def _run_itchat(self) -> None:
+    def _start_login_thread(self) -> None:
+        self._stop.clear()
+        self._generation += 1
+        gen = self._generation
+        self._thread = threading.Thread(
+            target=self._run_itchat, args=(gen,), daemon=True, name=f"itchat-{gen}"
+        )
+        self._thread.start()
+
+    def _run_itchat(self, generation: int) -> None:
         assert self._itchat is not None
         hot_reload = str(self.session_dir / "itchat.pkl")
 
         def qr_callback(uuid_str, status, qrcode_bytes):  # noqa: ANN001
-            if qrcode_bytes:
-                b64 = base64.b64encode(qrcode_bytes).decode("ascii")
-                with self._lock:
+            if generation != self._generation:
+                return
+            # itchat status: 0 waiting, 201 scanned, 200 confirmed, 408 timeout
+            status_s = str(status)
+            with self._lock:
+                if status_s in {"408", "expired"}:
+                    self._status = "expired"
+                    self._error = "QR code expired — tap Refresh QR"
+                    return
+                if qrcode_bytes:
+                    b64 = base64.b64encode(qrcode_bytes).decode("ascii")
                     self._status = "qr"
                     self._qr_data_url = f"data:image/png;base64,{b64}"
+                    self._error = None
 
         def login_callback():
+            if generation != self._generation:
+                return
             with self._lock:
                 self._status = "logged_in"
                 self._qr_data_url = None
+                self._error = None
                 try:
                     me = self._itchat.search_friends()
                     self._user_name = getattr(me, "NickName", None) or "wechat-user"
@@ -113,8 +175,12 @@ class WeChatBridgeAdapter(ChatSourceAdapter):
                     self._user_name = "wechat-user"
             self._refresh_chats()
 
-        @self._itchat.msg_register(self._itchat.content.TEXT, isFriendChat=True, isGroupChat=True)
+        @self._itchat.msg_register(
+            self._itchat.content.TEXT, isFriendChat=True, isGroupChat=True
+        )
         def on_text(msg):  # noqa: ANN001
+            if generation != self._generation:
+                return
             self._handle_msg(msg)
 
         try:
@@ -125,11 +191,16 @@ class WeChatBridgeAdapter(ChatSourceAdapter):
                 qrCallback=qr_callback,
                 loginCallback=login_callback,
             )
+            if generation != self._generation or self._stop.is_set():
+                return
             with self._lock:
                 self._status = "logged_in"
+                self._error = None
             self._refresh_chats()
             self._itchat.run(blockThread=True)
         except Exception as exc:  # noqa: BLE001
+            if generation != self._generation:
+                return
             logger.exception("itchat failed")
             with self._lock:
                 self._status = "error"
@@ -177,9 +248,10 @@ class WeChatBridgeAdapter(ChatSourceAdapter):
         if not text:
             return
         chat_id = msg.get("FromUserName") or ""
-        is_group = bool(msg.get("IsAt") is not None and "@@" in chat_id) or chat_id.startswith("@@")
+        is_group = bool(msg.get("IsAt") is not None and "@@" in chat_id) or chat_id.startswith(
+            "@@"
+        )
         is_ft = chat_id in FILEHELPER_IDS or chat_id == "filehelper"
-        # Messages from self to filehelper may appear differently; also treat ToUserName.
         if msg.get("ToUserName") in FILEHELPER_IDS:
             is_ft = True
             chat_id = "filehelper"

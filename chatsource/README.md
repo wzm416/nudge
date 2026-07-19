@@ -9,25 +9,36 @@ Isolates unofficial WeChat access behind a stable HTTP API consumed by the Rust 
 | Mode | Env | Behavior |
 |---|---|---|
 | `mock` (default) | `CHATSOURCE_MODE=mock` | In-process mock: QR placeholder, sample chats, simulated messages, File Transfer send log |
-| `real` | `CHATSOURCE_MODE=real` | Thin adapter targeting **[itchat-uos](https://github.com/why2lyj/itchat-uos)** (web WeChat protocol fork). Optional dependency — install when enabling real mode |
+| `real` | `CHATSOURCE_MODE=real` | Thin adapter targeting **[itchat-uos](https://github.com/why2lyj/itchat-uos)** (web WeChat protocol fork) |
 
-**Why itchat-uos:** It remains one of the few actively forked web-WeChat options runnable in Linux Docker. The ecosystem is unstable; the adapter is deliberately thin so it can be swapped for Wechaty/wcferry/etc. without changing the agent.
+**Why itchat-uos:** One of the few web-WeChat options runnable in Linux Docker. Ecosystem is unstable; adapter is thin so it can be swapped later.
 
-**Risk:** Unofficial WeChat access violates WeChat ToS and can lead to account restrictions. See `docs/wechat-risk.md`.
+**Risk:** Unofficial WeChat access violates WeChat ToS. See `docs/wechat-risk.md` and `docs/dogfood.md`.
 
-### Enabling real mode
+### Enabling real mode (Docker)
 
 ```bash
-pip install itchat-uos
-export CHATSOURCE_MODE=real
+CHATSOURCE_MODE=real CHATSOURCE_INSTALL_REAL=1 docker compose up --build -d
 ```
 
-If `itchat` cannot be imported, the sidecar stays up and reports `status=bridge_unavailable` with instructions — agent health is unaffected.
+`CHATSOURCE_INSTALL_REAL=1` builds the image with `requirements-real.txt` (includes `itchat-uos`).
+
+### Enabling real mode (local)
+
+```bash
+pip install -r requirements-real.txt
+export CHATSOURCE_MODE=real
+uvicorn app.main:app --host 127.0.0.1 --port 8090
+```
+
+If `itchat` cannot be imported, the sidecar stays up and reports `status=bridge_unavailable`.
 
 ## HTTP API
 
 - `GET /health`
-- `GET /login/status` → `{ status, qr_data_url?, user_name? }`
+- `GET /login/status` → `{ status, qr_data_url?, user_name?, mode, bridge?, error? }`
+- `POST /login/refresh` → new QR / login attempt
+- `POST /watched/seed` `{ chat_ids: [...] }` → rehydrate watches from agent
 - `GET /chats` → `[{ id, name, is_group, watched }]`
 - `POST /chats/{id}/watch` `{ watched: bool }`
 - `POST /send` `{ chat_id, text }` — use `filehelper` for 文件传输助手

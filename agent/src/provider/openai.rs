@@ -29,15 +29,30 @@ pub struct OpenAiCompatibleProvider {
 
 impl OpenAiCompatibleProvider {
     pub fn new(base_url: String, api_key: Option<String>, model: String) -> Self {
+        Self::with_name("openai_compat", base_url, api_key, model)
+    }
+
+    pub fn with_name(
+        name: impl Into<String>,
+        base_url: String,
+        api_key: Option<String>,
+        model: String,
+    ) -> Self {
         let base = base_url.trim_end_matches('/').to_string();
         Self {
             inner: OpenAiProvider {
                 api_key: api_key.unwrap_or_default(),
                 model,
                 base_url: base,
-                name: "openai_compat".into(),
+                name: name.into(),
             },
         }
+    }
+
+    /// Fireworks OpenAI-compatible inference API.
+    pub fn fireworks(api_key: String, model: String, base_url: Option<String>) -> Self {
+        let base = base_url.unwrap_or_else(|| "https://api.fireworks.ai/inference/v1".into());
+        Self::with_name("fireworks", base, Some(api_key), model)
     }
 }
 

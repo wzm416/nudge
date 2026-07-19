@@ -82,6 +82,27 @@ def login_status():
     return adapter.login_status()
 
 
+@app.post("/login/refresh")
+def login_refresh():
+    """Request a new QR / login attempt (real + mock)."""
+    if hasattr(adapter, "restart_login"):
+        return adapter.restart_login()  # type: ignore[attr-defined]
+    raise HTTPException(status_code=501, detail="refresh not supported")
+
+
+class SeedWatchedBody(BaseModel):
+    chat_ids: list[str] = Field(default_factory=list)
+
+
+@app.post("/watched/seed")
+def seed_watched(body: SeedWatchedBody):
+    """Rehydrate sidecar watch set from agent DB after restart."""
+    if hasattr(adapter, "seed_watched"):
+        adapter.seed_watched(body.chat_ids)  # type: ignore[attr-defined]
+        return {"ok": True, "count": len(body.chat_ids)}
+    raise HTTPException(status_code=501, detail="seed not supported")
+
+
 @app.get("/chats")
 def list_chats():
     return [

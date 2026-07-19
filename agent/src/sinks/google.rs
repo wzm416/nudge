@@ -15,6 +15,7 @@ pub struct GoogleCalendarSink {
     client_id: Option<String>,
     client_secret: Option<String>,
     redirect_uri: String,
+    timezone: String,
     db: Db,
 }
 
@@ -31,6 +32,7 @@ impl GoogleCalendarSink {
             client_id: cfg.google_client_id.clone(),
             client_secret: cfg.google_client_secret.clone(),
             redirect_uri: cfg.google_redirect_uri.clone(),
+            timezone: cfg.timezone.clone(),
             db,
         }
     }
@@ -180,8 +182,8 @@ impl ReminderSink for GoogleCalendarSink {
             .json(&json!({
                 "summary": title,
                 "description": format!("Created by Nudge\n{}", proposal.rationale),
-                "start": { "dateTime": start, "timeZone": "UTC" },
-                "end": { "dateTime": end, "timeZone": "UTC" },
+                "start": { "dateTime": start, "timeZone": self.timezone },
+                "end": { "dateTime": end, "timeZone": self.timezone },
             }))
             .send()
             .await
