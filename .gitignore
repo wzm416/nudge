@@ -1,0 +1,17 @@
+target/
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.db
+*.sqlite
+*.sqlite3
+data/
+.DS_Store
+.idea/
+.vscode/
+*.log
+chatsource/session/
+helpers/eventkit/.build/
+.superpowers/

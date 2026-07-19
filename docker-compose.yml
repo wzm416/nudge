@@ -1,0 +1,69 @@
+services:
+  agent:
+    build:
+      context: ./agent
+    ports:
+      - "8080:8080"
+    environment:
+      NUDGE_BIND: 0.0.0.0:8080
+      NUDGE_DB_PATH: /data/nudge.db
+      NUDGE_CHATSOURCE_URL: http://chatsource:8090
+      NUDGE_STATIC_DIR: /app/static
+      NUDGE_EVENTKIT_URL: http://host.docker.internal:8787
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_COMPAT_BASE_URL: ${OPENAI_COMPAT_BASE_URL:-}
+      OPENAI_COMPAT_API_KEY: ${OPENAI_COMPAT_API_KEY:-}
+      OPENAI_COMPAT_MODEL: ${OPENAI_COMPAT_MODEL:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-3-5-haiku-latest}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2}
+      NUDGE_PROVIDER_ORDER: ${NUDGE_PROVIDER_ORDER:-openai,openai_compat,anthropic,ollama}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:8080/api/google/callback}
+    volumes:
+      - nudge-data:/data
+    depends_on:
+      - chatsource
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  chatsource:
+    build:
+      context: ./chatsource
+    ports:
+      - "8090:8090"
+    environment:
+      CHATSOURCE_MODE: ${CHATSOURCE_MODE:-mock}
+      CHATSOURCE_BIND: 0.0.0.0:8090
+      CHATSOURCE_AGENT_URL: http://agent:8080
+      CHATSOURCE_SESSION_DIR: /data/session
+      CHATSOURCE_FILE_TRANSFER_NAME: filehelper
+    volumes:
+      - chatsource-session:/data/session
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8090/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  # Optional local LLM fallback. Start with: docker compose --profile llm up
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["llm"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+
+volumes:
+  nudge-data:
+  chatsource-session:
+  ollama-data:

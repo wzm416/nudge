@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nudge</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div>
+        <h1>Nudge</h1>
+        <p class="sub">WeChat remember-intents → calendar · feedback in File Transfer</p>
+      </div>
+      <div class="status-pills" id="status-pills"></div>
+    </header>
+
+    <main class="grid">
+      <section class="panel">
+        <h2>WeChat login</h2>
+        <div id="qr-box" class="qr">Waiting for ChatSource…</div>
+        <p id="login-label" class="muted"></p>
+      </section>
+
+      <section class="panel">
+        <h2>Watched chats</h2>
+        <div id="chats" class="list"></div>
+        <div class="row">
+          <button id="btn-pause" class="btn">Pause agent</button>
+          <button id="btn-refresh" class="btn secondary">Refresh</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Models & calendars</h2>
+        <pre id="providers" class="code"></pre>
+        <pre id="sinks" class="code"></pre>
+        <a class="btn" href="/api/google/connect">Connect Google Calendar</a>
+      </section>
+
+      <section class="panel wide">
+        <h2>Activity</h2>
+        <div id="activity" class="list"></div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      Primary UX is 文件传输助手 (File Transfer). This page is setup & ops only.
+    </footer>
+    <script src="/app.js"></script>
+  </body>
+</html>

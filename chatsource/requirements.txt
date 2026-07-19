@@ -1,0 +1,7 @@
+# Prefer Python 3.11–3.12 in Docker/local. Pin set works on 3.12 images.
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+httpx==0.28.1
+pydantic==2.10.4
+qrcode[pil]==8.0
+Pillow==11.1.0
