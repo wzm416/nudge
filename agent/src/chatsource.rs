@@ -59,6 +59,35 @@ impl ChatSourceClient {
         Ok(resp.json().await?)
     }
 
+    pub async fn login_refresh(&self) -> Result<LoginStatus> {
+        let resp = self
+            .http
+            .post(format!("{}/login/refresh", self.base))
+            .send()
+            .await
+            .context("chatsource login refresh")?;
+        if !resp.status().is_success() {
+            let body = resp.text().await.unwrap_or_default();
+            anyhow::bail!("chatsource login refresh failed: {body}");
+        }
+        Ok(resp.json().await?)
+    }
+
+    pub async fn seed_watched(&self, chat_ids: &[String]) -> Result<()> {
+        let resp = self
+            .http
+            .post(format!("{}/watched/seed", self.base))
+            .json(&serde_json::json!({ "chat_ids": chat_ids }))
+            .send()
+            .await
+            .context("chatsource seed watched")?;
+        if !resp.status().is_success() {
+            let body = resp.text().await.unwrap_or_default();
+            anyhow::bail!("chatsource seed watched failed: {body}");
+        }
+        Ok(())
+    }
+
     pub async fn list_chats(&self) -> Result<Vec<ChatInfo>> {
         let resp = self
             .http

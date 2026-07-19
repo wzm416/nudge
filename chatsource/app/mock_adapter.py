@@ -41,6 +41,22 @@ class MockChatSource(ChatSourceAdapter):
         if self._timer:
             self._timer.cancel()
 
+    def restart_login(self) -> dict:
+        with self._lock:
+            self._logged_in = False
+            self._qr = self._make_qr("nudge-mock-login://" + uuid.uuid4().hex)
+        if self._timer:
+            self._timer.cancel()
+        self._timer = threading.Timer(3.0, self._fake_login)
+        self._timer.daemon = True
+        self._timer.start()
+        return self.login_status()
+
+    def seed_watched(self, chat_ids: list[str]) -> None:
+        with self._lock:
+            self.state.watched = {c for c in chat_ids if c}
+            self.state.watched.add("filehelper")
+
     def _fake_login(self) -> None:
         with self._lock:
             self._logged_in = True

@@ -4,7 +4,7 @@ Docker-first agent that watches selected WeChat chats for remember-intents, writ
 
 Stack: **Rust agent** + **Python ChatSource** sidecar + SQLite memory.
 
-## Quick start
+## Quick start (mock)
 
 ```bash
 cp .env.example .env
@@ -14,6 +14,17 @@ docker compose up --build -d
 ```
 
 Requires Docker Desktop / Docker Engine. If Docker is not installed, use the local-dev section below.
+
+### Dogfood (real WeChat + Google + LLM)
+
+See **[`docs/dogfood.md`](docs/dogfood.md)** for the full checklist. Short version:
+
+```bash
+# In .env: OPENAI_API_KEY, GOOGLE_CLIENT_*, CHATSOURCE_MODE=real, CHATSOURCE_INSTALL_REAL=1
+CHATSOURCE_MODE=real CHATSOURCE_INSTALL_REAL=1 docker compose up --build -d
+```
+
+Then open Setup, scan QR, pick chats, Connect Google.
 
 ### Web UI
 
@@ -71,6 +82,7 @@ docs/            Design spec, backup/migrate, WeChat risk notes
 
 ## Docs
 
+- Dogfood runbook: [`docs/dogfood.md`](docs/dogfood.md)
 - Design: [`docs/superpowers/specs/2026-07-18-nudge-design.md`](docs/superpowers/specs/2026-07-18-nudge-design.md)
 - Backup/migrate: [`docs/migrate-backup.md`](docs/migrate-backup.md)
 - WeChat risk: [`docs/wechat-risk.md`](docs/wechat-risk.md)

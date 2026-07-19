@@ -21,6 +21,7 @@ pub struct Config {
     pub google_client_id: Option<String>,
     pub google_client_secret: Option<String>,
     pub google_redirect_uri: String,
+    pub timezone: String,
 }
 
 impl Config {
@@ -67,6 +68,7 @@ impl Config {
                 .filter(|s| !s.is_empty()),
             google_redirect_uri: env::var("GOOGLE_REDIRECT_URI")
                 .unwrap_or_else(|_| "http://localhost:8080/api/google/callback".into()),
+            timezone: env::var("NUDGE_TIMEZONE").unwrap_or_else(|_| "America/Los_Angeles".into()),
         }
     }
 }

@@ -10,6 +10,7 @@ services:
       NUDGE_CHATSOURCE_URL: http://chatsource:8090
       NUDGE_STATIC_DIR: /app/static
       NUDGE_EVENTKIT_URL: http://host.docker.internal:8787
+      NUDGE_TIMEZONE: ${NUDGE_TIMEZONE:-America/Los_Angeles}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
       OPENAI_COMPAT_BASE_URL: ${OPENAI_COMPAT_BASE_URL:-}
@@ -38,6 +39,9 @@ services:
   chatsource:
     build:
       context: ./chatsource
+      args:
+        # Set CHATSOURCE_INSTALL_REAL=1 when using CHATSOURCE_MODE=real
+        INSTALL_REAL: ${CHATSOURCE_INSTALL_REAL:-0}
     ports:
       - "8090:8090"
     environment:
@@ -45,7 +49,6 @@ services:
       CHATSOURCE_BIND: 0.0.0.0:8090
       CHATSOURCE_AGENT_URL: http://agent:8080
       CHATSOURCE_SESSION_DIR: /data/session
-      CHATSOURCE_FILE_TRANSFER_NAME: filehelper
     volumes:
       - chatsource-session:/data/session
     healthcheck:

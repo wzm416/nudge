@@ -32,7 +32,9 @@ pub fn router(state: AppState) -> Router {
         .route("/api/status", get(status))
         .route("/api/pause", post(set_pause))
         .route("/api/wechat/status", get(wechat_status))
+        .route("/api/wechat/refresh", post(wechat_refresh))
         .route("/api/chats", get(list_chats))
+        .route("/api/chats/sync-watched", post(sync_watched))
         .route("/api/chats/:id/watch", post(set_watch))
         .route("/api/ingest", post(ingest))
         .route("/api/activity", get(activity))
@@ -169,6 +171,45 @@ async fn wechat_status(State(st): State<AppState>) -> Response {
                 "qr_data_url": null,
                 "user_name": null,
             })),
+        )
+            .into_response(),
+    }
+}
+
+async fn wechat_refresh(State(st): State<AppState>) -> Response {
+    match st.chatsource.login_refresh().await {
+        Ok(s) => {
+            let _ = st.db.audit("wechat", "login_refresh", None);
+            Json(s).into_response()
+        }
+        Err(e) => (
+            StatusCode::BAD_GATEWAY,
+            Json(json!({ "error": e.to_string() })),
+        )
+            .into_response(),
+    }
+}
+
+async fn sync_watched(State(st): State<AppState>) -> Response {
+    match st.db.list_chats() {
+        Ok(list) => {
+            let ids: Vec<String> = list
+                .into_iter()
+                .filter(|c| c.watched)
+                .map(|c| c.id)
+                .collect();
+            match st.chatsource.seed_watched(&ids).await {
+                Ok(()) => Json(json!({ "ok": true, "count": ids.len() })).into_response(),
+                Err(e) => (
+                    StatusCode::BAD_GATEWAY,
+                    Json(json!({ "error": e.to_string() })),
+                )
+                    .into_response(),
+            }
+        }
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": e.to_string() })),
         )
             .into_response(),
     }
