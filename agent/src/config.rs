@@ -63,7 +63,7 @@ impl Config {
                 .filter(|s| !s.is_empty()),
             fireworks_api_key: env::var("FIREWORKS_API_KEY").ok().filter(|s| !s.is_empty()),
             fireworks_model: env::var("FIREWORKS_MODEL").unwrap_or_else(|_| {
-                "accounts/fireworks/models/llama-v3p3-70b-instruct".into()
+                "accounts/fireworks/models/glm-5p2".into()
             }),
             fireworks_base_url: env::var("FIREWORKS_BASE_URL").unwrap_or_else(|_| {
                 "https://api.fireworks.ai/inference/v1".into()

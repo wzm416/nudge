@@ -17,7 +17,7 @@ Set at least:
 | Variable | Purpose |
 |---|---|
 | `OPENAI_API_KEY` and/or `FIREWORKS_API_KEY` | Real remember-intent classify |
-| `FIREWORKS_MODEL` | Fireworks model id (e.g. `accounts/fireworks/models/llama-v3p3-70b-instruct`) |
+| `FIREWORKS_MODEL` | Fireworks model id (default GLM: `accounts/fireworks/models/glm-5p2`) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Calendar writes |
 | `GOOGLE_REDIRECT_URI` | Must match Cloud Console exactly (default `http://localhost:8080/api/google/callback`) |
 | `NUDGE_TIMEZONE` | e.g. `America/Los_Angeles` |
